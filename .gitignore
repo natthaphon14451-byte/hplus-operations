@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+n8n-hplus-workflow.json
+n8n-status-notify-workflow.json
