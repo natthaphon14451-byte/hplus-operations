@@ -380,7 +380,9 @@ function StaffDashboardApp() {
             />
           )}
 
-          {activePage === 'analytics' && <AnalyticsView tickets={tickets} />}
+          {activePage === 'analytics' && (
+            <AnalyticsView tickets={tickets} hotels={hotels} />
+          )}
         </main>
       </div>
 

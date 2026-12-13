@@ -1,11 +1,25 @@
 import { Star } from 'lucide-react';
-import { TicketRow } from '../types';
+import { HotelRow, TicketRow } from '../types';
 
 interface AnalyticsViewProps {
   tickets: TicketRow[];
+  hotels: HotelRow[];
 }
 
-export default function AnalyticsView({ tickets }: AnalyticsViewProps) {
+function formatDateTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('th-TH', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+export default function AnalyticsView({ tickets, hotels }: AnalyticsViewProps) {
   const total = tickets.length;
   const completed = tickets.filter((t) => t.status === 'Completed').length;
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
@@ -192,6 +206,105 @@ export default function AnalyticsView({ tickets }: AnalyticsViewProps) {
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Guest CSAT Ratings Table */}
+      <div className="overflow-hidden rounded-2xl border border-[#E5DFD5] bg-white shadow-[0_2px_12px_rgba(28,27,24,0.03)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE6] px-6 py-4">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A7B48]">
+              Guest Feedback Log
+            </p>
+            <h3 className="mt-0.5 text-sm font-semibold text-[#1C1B18]">
+              รายชื่อแขกที่ประเมินคะแนนความพึงพอใจ ({ratedTickets.length} รายการ)
+            </h3>
+          </div>
+          {ratedTickets.length > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFC9A4] bg-[#FBF7EF] px-3 py-1 text-xs font-semibold text-[#7A5B2A]">
+              <Star className="h-3.5 w-3.5 fill-[#C6A26B] text-[#C6A26B]" />
+              เฉลี่ย {avgRating} / 5.0
+            </span>
+          )}
+        </div>
+
+        {ratedTickets.length === 0 ? (
+          <div className="flex h-36 flex-col items-center justify-center px-6 text-center text-xs text-[#9C968B]">
+            <Star className="mb-2 h-7 w-7 text-[#DDD6C8]" />
+            <p>ยังไม่มีรายการประเมินดาวจากแขก</p>
+            <p className="mt-0.5">
+              เมื่อแขกแตะให้คะแนน 1★–5★ บน LINE Flex Card รายชื่อจะแสดงที่นี่แบบ Real-time
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#EFECE6] bg-[#FAF8F4] text-[11px] font-semibold uppercase tracking-wider text-[#7C766C]">
+                  <th className="px-6 py-3">แขก / ห้องพัก</th>
+                  <th className="px-4 py-3">โรงแรม</th>
+                  <th className="px-4 py-3">แผนก &amp; รายการบริการ</th>
+                  <th className="px-4 py-3">คะแนนประเมิน</th>
+                  <th className="px-6 py-3 text-right">เวลา</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFECE6]">
+                {ratedTickets.map((t) => {
+                  const hotelName =
+                    hotels.find((h) => h.id === t.hotel_id)?.short_name ??
+                    t.hotel_id;
+                  const score = t.rating ?? 0;
+                  return (
+                    <tr
+                      key={t.id}
+                      className="transition hover:bg-[#FAF8F4]/70"
+                    >
+                      <td className="px-6 py-3.5">
+                        <p className="font-semibold text-[#1C1B18]">
+                          {t.guest_name ? `คุณ ${t.guest_name}` : 'Guest (LINE OA)'}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#7C766C]">
+                          Room {t.room_number} •{' '}
+                          <span className="font-mono">{t.id}</span>
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5 font-medium text-[#4A463F]">
+                        {hotelName}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-block rounded-md bg-[#F3F0EA] px-2 py-0.5 text-[10px] font-semibold text-[#4A463F]">
+                          {t.department}
+                        </span>
+                        <p className="mt-1 font-medium text-[#1C1B18]">
+                          {t.summary}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`h-3.5 w-3.5 ${
+                                star <= score
+                                  ? 'fill-[#C6A26B] text-[#C6A26B]'
+                                  : 'text-[#E0DAD0]'
+                              }`}
+                            />
+                          ))}
+                          <span className="ml-1.5 font-semibold tabular-nums text-[#1C1B18]">
+                            {score}/5
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-3.5 text-right text-[11px] text-[#7C766C]">
+                        {formatDateTime(t.created_at)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
