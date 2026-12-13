@@ -44,8 +44,12 @@ export default function LoginView() {
       <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[#E5DFD5] bg-white shadow-[0_12px_40px_rgba(23,26,24,0.08)]">
         {/* Top Hospitality Brand Banner */}
         <div className="bg-[#171A18] px-8 py-8 text-center text-[#F6F4EF]">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C6A26B]/50 bg-[#232824] font-serif-display text-xl font-semibold text-[#E5C996] shadow-inner">
-            H+
+          <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-[#C6A26B]/60 bg-white p-1.5 shadow-md">
+            <img
+              src="/hplus-logo.png"
+              alt="H+ Hotel Plus"
+              className="h-full w-full object-contain"
+            />
           </div>
           <h1 className="mt-4 font-serif-display text-2xl font-semibold tracking-tight text-white">
             Hotel Plus Operations

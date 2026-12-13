@@ -69,8 +69,12 @@ export default function Sidebar({
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C6A26B]/50 bg-[#232824] font-serif-display text-base font-semibold text-[#E5C996]">
-            H+
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#C6A26B]/50 bg-white p-1 shadow-xs">
+            <img
+              src="/hplus-logo.png"
+              alt="H+ Hotel Plus"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div>
             <p className="font-serif-display text-base font-semibold tracking-tight text-white">
