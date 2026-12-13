@@ -11,6 +11,7 @@ import {
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Department,
+  GuestSessionRow,
   HotelRow,
   NavPage,
   TicketPriority,
@@ -19,6 +20,7 @@ import {
 } from './types';
 import Sidebar from './components/Sidebar';
 import OperationsBoard from './components/OperationsBoard';
+import ActiveGuestsView from './components/ActiveGuestsView';
 import PropertiesView from './components/PropertiesView';
 import AnalyticsView from './components/AnalyticsView';
 import NewTicketModal from './components/NewTicketModal';
@@ -29,6 +31,10 @@ const PAGE_TITLES: Record<NavPage, { title: string; subtitle: string }> = {
   operations: {
     title: 'Operations Queue',
     subtitle: 'คิวงานจริงจาก LINE OA & Front Desk อัปเดตสดแบบ Real-time',
+  },
+  guests: {
+    title: 'Active Guests',
+    subtitle: 'รายชื่อแขกที่เช็กอินผ่าน LINE LIFF พร้อมย้ายห้องและ Check-out',
   },
   properties: {
     title: 'Properties',
@@ -63,6 +69,7 @@ function StaffDashboardApp() {
 
   const [hotels, setHotels] = useState<HotelRow[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
+  const [guests, setGuests] = useState<GuestSessionRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
@@ -97,19 +104,25 @@ function StaffDashboardApp() {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const [hotelsRes, ticketsRes] = await Promise.all([
+      const [hotelsRes, ticketsRes, guestsRes] = await Promise.all([
         supabase.from('hotels').select('*').order('name', { ascending: true }),
         supabase
           .from('tickets')
           .select('*')
           .order('created_at', { ascending: false }),
+        supabase
+          .from('guest_sessions')
+          .select('*')
+          .order('updated_at', { ascending: false }),
       ]);
 
       if (hotelsRes.error) throw hotelsRes.error;
       if (ticketsRes.error) throw ticketsRes.error;
+      if (guestsRes.error) throw guestsRes.error;
 
       setHotels((hotelsRes.data as HotelRow[]) || []);
       setTickets((ticketsRes.data as TicketRow[]) || []);
+      setGuests((guestsRes.data as GuestSessionRow[]) || []);
     } catch (err) {
       const msg =
         err && typeof err === 'object' && 'message' in err
@@ -164,6 +177,19 @@ function StaffDashboardApp() {
           if (removedId) {
             setTickets((prev) => prev.filter((t) => t.id !== removedId));
           }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'guest_sessions' },
+        () => {
+          supabase
+            .from('guest_sessions')
+            .select('*')
+            .order('updated_at', { ascending: false })
+            .then(({ data }) => {
+              if (data) setGuests(data as GuestSessionRow[]);
+            });
         },
       )
       .subscribe((status) => {
@@ -267,6 +293,69 @@ function StaffDashboardApp() {
     }
   };
 
+  const handleUpdateGuest = async (
+    lineUserId: string,
+    updates: { hotel_id: string; room_number: string; guest_name: string },
+  ) => {
+    const updatedAt = new Date().toISOString();
+    setGuests((prev) =>
+      prev.map((g) =>
+        g.line_user_id === lineUserId
+          ? {
+              ...g,
+              hotel_id: updates.hotel_id,
+              room_number: updates.room_number,
+              guest_name: updates.guest_name || null,
+              updated_at: updatedAt,
+            }
+          : g,
+      ),
+    );
+    const { error } = await supabase
+      .from('guest_sessions')
+      .update({
+        hotel_id: updates.hotel_id,
+        room_number: updates.room_number,
+        guest_name: updates.guest_name || null,
+        updated_at: updatedAt,
+      })
+      .eq('line_user_id', lineUserId);
+
+    if (error) {
+      setErrorMsg(`อัปเดตข้อมูลแขกไม่สำเร็จ: ${error.message}`);
+      loadData();
+    } else {
+      setToast({
+        title: `อัปเดตห้องพักแล้ว • Room ${updates.room_number}`,
+        body: updates.guest_name
+          ? `คุณ ${updates.guest_name} ย้ายไปห้อง ${updates.room_number} เรียบร้อย`
+          : `ย้ายไปห้อง ${updates.room_number} เรียบร้อย`,
+      });
+      setTimeout(() => setToast(null), 4000);
+    }
+  };
+
+  const handleCheckoutGuest = async (lineUserId: string) => {
+    const target = guests.find((g) => g.line_user_id === lineUserId);
+    setGuests((prev) => prev.filter((g) => g.line_user_id !== lineUserId));
+
+    const { error } = await supabase
+      .from('guest_sessions')
+      .delete()
+      .eq('line_user_id', lineUserId);
+
+    if (error) {
+      setErrorMsg(`Check-out ไม่สำเร็จ: ${error.message}`);
+      loadData();
+    } else {
+      setToast({
+        title: `Check-out เรียบร้อย • Room ${target?.room_number || '-'}`,
+        body: 'ล้างข้อมูลห้องพักออกจาก LINE Session แล้ว',
+      });
+      setTimeout(() => setToast(null), 4000);
+    }
+  };
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
   };
@@ -293,6 +382,7 @@ function StaffDashboardApp() {
         activePage={activePage}
         onSelectPage={setActivePage}
         pendingCount={pendingCount}
+        activeGuestsCount={guests.length}
         isRealtimeConnected={isRealtimeConnected}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -366,6 +456,16 @@ function StaffDashboardApp() {
               onUpdateStatus={handleUpdateStatus}
               onDeleteTicket={handleDeleteTicket}
               newlyArrivedId={newlyArrivedId}
+            />
+          )}
+
+          {activePage === 'guests' && (
+            <ActiveGuestsView
+              guests={guests}
+              hotels={hotels}
+              tickets={tickets}
+              onUpdateGuest={handleUpdateGuest}
+              onCheckoutGuest={handleCheckoutGuest}
             />
           )}
 

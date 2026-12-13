@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  Users,
   Building2,
   BarChart3,
   X,
@@ -12,6 +13,7 @@ interface SidebarProps {
   activePage: NavPage;
   onSelectPage: (page: NavPage) => void;
   pendingCount: number;
+  activeGuestsCount: number;
   isRealtimeConnected: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -32,6 +34,12 @@ const NAV_ITEMS: Array<{
     icon: ClipboardList,
   },
   {
+    id: 'guests',
+    label: 'Active Guests',
+    sublabel: 'แขกที่เช็กอินผ่าน LINE',
+    icon: Users,
+  },
+  {
     id: 'properties',
     label: 'Properties',
     sublabel: 'โรงแรมในเครือ H+',
@@ -49,6 +57,7 @@ export default function Sidebar({
   activePage,
   onSelectPage,
   pendingCount,
+  activeGuestsCount,
   isRealtimeConnected,
   mobileOpen,
   onCloseMobile,
@@ -124,6 +133,11 @@ export default function Sidebar({
               {item.id === 'operations' && pendingCount > 0 && (
                 <span className="rounded-full bg-[#C6A26B] px-2 py-0.5 text-[11px] font-bold text-[#171A18]">
                   {pendingCount}
+                </span>
+              )}
+              {item.id === 'guests' && activeGuestsCount > 0 && (
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-[#E5C996]">
+                  {activeGuestsCount}
                 </span>
               )}
             </button>

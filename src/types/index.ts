@@ -2,7 +2,15 @@ export type Department = 'Housekeeping' | 'Front Desk' | 'Engineering';
 export type TicketStatus = 'Pending' | 'In Progress' | 'Completed';
 export type TicketPriority = 'Low' | 'Medium' | 'High';
 export type GuestLanguage = 'TH' | 'EN' | 'ZH';
-export type NavPage = 'operations' | 'properties' | 'analytics';
+export type NavPage = 'operations' | 'guests' | 'properties' | 'analytics';
+
+export interface GuestSessionRow {
+  line_user_id: string;
+  hotel_id: string;
+  room_number: string;
+  guest_name: string | null;
+  updated_at: string;
+}
 
 export interface HotelRow {
   id: string;
